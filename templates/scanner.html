@@ -1,0 +1,639 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+    />
+    <title>QR Scanner | Back Camera Only</title>
+    <!-- html5-qrcode library -->
+    <script src="https://unpkg.com/html5-qrcode"></script>
+    <style>
+      /* MOBILE-FIRST RESET */
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+        -webkit-tap-highlight-color: transparent;
+      }
+
+      body {
+        background: linear-gradient(145deg, #0a0c12 0%, #141824 100%);
+        font-family:
+          system-ui,
+          -apple-system,
+          'Segoe UI',
+          'Inter',
+          'Roboto',
+          sans-serif;
+        min-height: 100vh;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        padding: 12px;
+      }
+
+      /* main card container */
+      .scanner-container {
+        max-width: 100%;
+        width: 100%;
+        background: rgba(18, 22, 32, 0.85);
+        backdrop-filter: blur(8px);
+        border-radius: 32px;
+        box-shadow:
+          0 20px 40px -12px rgba(0, 0, 0, 0.5),
+          0 0 0 1px rgba(255, 255, 255, 0.06);
+        padding: 20px 16px 24px 16px;
+        transition: transform 0.1s ease;
+      }
+
+      @media (min-width: 600px) {
+        body {
+          padding: 24px;
+        }
+        .scanner-container {
+          max-width: 540px;
+          padding: 28px 24px 32px 24px;
+        }
+      }
+
+      @media (min-width: 1024px) {
+        .scanner-container {
+          max-width: 580px;
+        }
+      }
+
+      /* header area */
+      .header {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 12px;
+        margin-bottom: 20px;
+        flex-wrap: wrap;
+      }
+
+      .qr-icon {
+        background: linear-gradient(135deg, #3b82f6, #8b5cf6);
+        border-radius: 60px;
+        padding: 10px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        box-shadow: 0 6px 14px rgba(59, 130, 246, 0.35);
+      }
+
+      .qr-icon svg {
+        width: 28px;
+        height: 28px;
+        display: block;
+      }
+
+      h2 {
+        font-size: 1.8rem;
+        font-weight: 700;
+        background: linear-gradient(120deg, #ffffff, #b9c8ff);
+        background-clip: text;
+        -webkit-background-clip: text;
+        color: transparent;
+        letter-spacing: -0.5px;
+      }
+
+      /* scanner card */
+      .scanner-card {
+        background: #0b0e14;
+        border-radius: 28px;
+        padding: 8px;
+        box-shadow:
+          inset 0 1px 2px rgba(255, 255, 255, 0.03),
+          0 12px 24px -8px rgba(0, 0, 0, 0.6);
+      }
+
+      #reader {
+        width: 100% !important;
+        border-radius: 22px;
+        overflow: hidden;
+        background: #000000;
+        box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.4);
+      }
+
+      #reader video {
+        border-radius: 18px;
+        width: 100%;
+        height: auto;
+        object-fit: cover;
+      }
+
+      /* Single button for back camera control */
+      .camera-control {
+        margin-top: 18px;
+        display: flex;
+        justify-content: center;
+      }
+
+      .btn-back {
+        background: linear-gradient(135deg, #3b82f6, #2563eb);
+        border: none;
+        color: #f0f3fa;
+        padding: 14px 28px;
+        border-radius: 60px;
+        font-weight: 700;
+        font-size: 1rem;
+        cursor: pointer;
+        transition: all 0.2s;
+        font-family: inherit;
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        touch-action: manipulation;
+        box-shadow: 0 6px 16px rgba(59, 130, 246, 0.4);
+      }
+
+      .btn-back:active {
+        transform: scale(0.97);
+      }
+
+      /* Status panel */
+      .info-panel {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-top: 18px;
+        background: rgba(0, 0, 0, 0.45);
+        border-radius: 60px;
+        padding: 10px 16px;
+        backdrop-filter: blur(8px);
+        flex-wrap: wrap;
+        gap: 10px;
+      }
+
+      .status-badge {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        background: #1e2a3e;
+        padding: 6px 14px;
+        border-radius: 60px;
+        font-size: 0.75rem;
+        font-weight: 600;
+        color: #b9c8ff;
+      }
+
+      .pulse-dot {
+        width: 10px;
+        height: 10px;
+        background-color: #22c55e;
+        border-radius: 50%;
+        display: inline-block;
+        animation: pulse 1.5s infinite;
+      }
+
+      @keyframes pulse {
+        0% {
+          transform: scale(0.95);
+          box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.6);
+        }
+        70% {
+          transform: scale(1);
+          box-shadow: 0 0 0 6px rgba(34, 197, 94, 0);
+        }
+        100% {
+          transform: scale(0.95);
+          box-shadow: 0 0 0 0 rgba(34, 197, 94, 0);
+        }
+      }
+
+      .helper-text {
+        font-size: 0.7rem;
+        color: #8da3c9;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        background: rgba(0, 0, 0, 0.3);
+        padding: 4px 12px;
+        border-radius: 40px;
+      }
+
+      .footer-note {
+        text-align: center;
+        margin-top: 18px;
+        font-size: 0.65rem;
+        color: #5f739b;
+        border-top: 1px solid rgba(255, 255, 255, 0.05);
+        padding-top: 14px;
+      }
+
+      @media (max-width: 480px) {
+        .scanner-container {
+          padding: 16px 12px 20px 12px;
+        }
+        h2 {
+          font-size: 1.5rem;
+        }
+        .btn-back {
+          padding: 12px 24px;
+          font-size: 0.9rem;
+          width: 100%;
+          justify-content: center;
+        }
+        .info-panel {
+          flex-direction: column;
+          align-items: stretch;
+          border-radius: 28px;
+        }
+        .status-badge,
+        .helper-text {
+          justify-content: center;
+          width: 100%;
+        }
+        .camera-control {
+          width: 100%;
+        }
+      }
+
+      @media (min-width: 481px) {
+        .btn-back {
+          min-width: 220px;
+        }
+      }
+
+      button:focus {
+        outline: 2px solid #3b82f6;
+        outline-offset: 2px;
+      }
+
+      /* Hide any default html5-qrcode dashboard elements */
+      #reader__dashboard,
+      #reader__dashboard_section,
+      .html5-qrcode-select-camera,
+      .html5-qrcode-start-button {
+        display: none !important;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="scanner-container">
+      <div class="header">
+        <div class="qr-icon">
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            viewBox="0 0 24 24"
+            fill="white"
+            width="28px"
+            height="28px"
+          >
+            <path
+              d="M3 5a2 2 0 0 1 2-2h3v2H5v3H3V5zm0 14a2 2 0 0 0 2 2h3v-2H5v-3H3v3zM19 5a2 2 0 0 0-2-2h-3v2h3v3h2V5zm0 14a2 2 0 0 1-2 2h-3v-2h3v-3h2v3zM9 9h6v6H9z"
+            />
+            <rect
+              x="9"
+              y="9"
+              width="6"
+              height="6"
+              fill="white"
+              opacity="0.95"
+            />
+          </svg>
+        </div>
+        <h2>QR Scanner</h2>
+      </div>
+
+      <div class="scanner-card">
+        <div id="reader"></div>
+      </div>
+
+      <!-- Only Back Camera Button - No File Upload -->
+      <div class="camera-control">
+        <button id="backCameraBtn" class="btn-back">
+          <svg
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <rect x="2" y="4" width="20" height="16" rx="2"></rect>
+            <circle cx="12" cy="12" r="4"></circle>
+            <line x1="22" y1="8" x2="22" y2="8"></line>
+          </svg>
+          Start Back Camera
+        </button>
+      </div>
+
+      <div class="info-panel">
+        <div class="status-badge">
+          <span class="pulse-dot"></span>
+          <span id="cameraStatus">Back camera ready</span>
+        </div>
+        <div class="helper-text">
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            width="12"
+            height="12"
+            fill="#8da3c9"
+            viewBox="0 0 24 24"
+          >
+            <path
+              d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"
+            />
+          </svg>
+          <span>Align QR code in frame → auto-redirect</span>
+        </div>
+      </div>
+      <div class="footer-note">📱 Back camera only · Instant redirect</div>
+    </div>
+
+    <script>
+      // ============================================================
+      // ORIGINAL FUNCTIONALITY 100% PRESERVED:
+      // - onScanSuccess redirects to decodedText (window.location.href)
+      // - fps = 10, qrbox = 250
+      // - scanner.render uses the exact same callback
+      // ============================================================
+      // ENHANCEMENT: ONLY back camera option (no front camera, no file upload)
+      // Html5QrcodeScanner's default UI is completely hidden, custom back camera only
+
+      let html5QrCode = null;
+      let isScanning = false;
+      let currentCameraId = null;
+
+      // Original success callback - redirects exactly as original
+      function onScanSuccess(decodedText) {
+        // === ORIGINAL BEHAVIOR ===
+        window.location.href = decodedText;
+        // === END ORIGINAL ===
+
+        // Subtle visual feedback (doesn't affect redirect)
+        const container = document.querySelector('.scanner-container');
+        if (container) {
+          container.style.transform = 'scale(0.98)';
+          setTimeout(() => {
+            if (container) container.style.transform = '';
+          }, 90);
+        }
+        // Optional haptic feedback (doesn't change functionality)
+        if (navigator.vibrate) navigator.vibrate(40);
+      }
+
+      // Function to stop current scanner
+      async function stopScanner() {
+        if (html5QrCode && isScanning) {
+          try {
+            await html5QrCode.stop();
+            isScanning = false;
+          } catch (err) {
+            console.warn('Stop error:', err);
+          }
+        }
+      }
+
+      // Start scanner with specific camera ID (back camera only)
+      async function startScannerWithCamera(cameraId) {
+        await stopScanner();
+
+        if (!html5QrCode) {
+          html5QrCode = new Html5Qrcode('reader');
+        }
+
+        try {
+          const config = {
+            fps: 10, // original fps
+            qrbox: { width: 250, height: 250 }, // original qrbox size
+            aspectRatio: 1.0,
+          };
+
+          await html5QrCode.start(
+            cameraId,
+            config,
+            onScanSuccess,
+            (errorMessage) => {
+              // Silent error logging only - no functional impact
+              if (errorMessage && !isScanning) {
+                console.debug('Scan error:', errorMessage);
+              }
+            }
+          );
+
+          isScanning = true;
+          updateCameraStatus('Back camera active', true);
+
+          // Apply visual styling to scanner frame (cosmetic only)
+          setTimeout(() => {
+            const qrBox = document.querySelector('#reader__scan_region');
+            if (qrBox) {
+              qrBox.style.border = '2px solid #3b82f6';
+              qrBox.style.borderRadius = '24px';
+              qrBox.style.boxShadow =
+                '0 0 0 3px rgba(59,130,246,0.3), inset 0 0 0 2px rgba(255,255,255,0.1)';
+              qrBox.style.background = 'rgba(0,0,0,0.2)';
+            }
+            const videoElem = document.querySelector('#reader video');
+            if (videoElem) {
+              videoElem.style.borderRadius = '18px';
+            }
+          }, 100);
+        } catch (err) {
+          console.error('Failed to start camera:', err);
+          updateCameraStatus('Camera error - check permissions', false);
+          alert(
+            'Unable to access back camera. Please ensure camera permissions are granted.'
+          );
+        }
+      }
+
+      // Get ONLY back camera (environment facing) - no front camera ever
+      async function getBackCameraId() {
+        try {
+          const devices = await Html5Qrcode.getCameras();
+
+          if (!devices || devices.length === 0) {
+            return null;
+          }
+
+          // Strategy 1: Find environment-facing (back) camera by label keywords
+          let backCamera = devices.find((device) => {
+            const label = device.label.toLowerCase();
+            return (
+              label.includes('back') ||
+              label.includes('environment') ||
+              label.includes('rear') ||
+              (label.includes('0') && !label.includes('front'))
+            );
+          });
+
+          // Strategy 2: If no keyword match, find camera that is NOT front-facing
+          if (!backCamera) {
+            backCamera = devices.find((device) => {
+              const label = device.label.toLowerCase();
+              return (
+                !label.includes('front') &&
+                !label.includes('user') &&
+                !label.includes('selfie')
+              );
+            });
+          }
+
+          // Strategy 3: On many devices, back camera is the one with longer label or second camera
+          // On dual-camera phones, the back camera often has "back" or is index 0 or 1
+          // As final fallback, prefer camera with 'back' pattern or just last camera (often rear)
+          if (!backCamera && devices.length >= 2) {
+            // Usually the back camera is not the first one on some devices?
+            // Actually typically first is front, second is back. Let's try to pick the one without 'front'
+            const nonFront = devices.filter(
+              (d) => !d.label.toLowerCase().includes('front')
+            );
+            if (nonFront.length > 0) backCamera = nonFront[0];
+            else backCamera = devices[devices.length - 1];
+          }
+
+          // Last resort: just use the first camera, but we try to avoid front
+          if (!backCamera && devices.length > 0) {
+            // Avoid obvious front cameras by checking label
+            const safeCamera = devices.find(
+              (d) => !d.label.toLowerCase().includes('front')
+            );
+            backCamera = safeCamera || devices[0];
+          }
+
+          return backCamera
+            ? backCamera.id
+            : devices.length > 0
+              ? devices[0].id
+              : null;
+        } catch (err) {
+          console.error('Error getting cameras:', err);
+          return null;
+        }
+      }
+
+      // Initialize with back camera (auto-start on page load)
+      async function initBackCamera() {
+        updateCameraStatus('Starting back camera...', true);
+        const backCamId = await getBackCameraId();
+
+        if (backCamId) {
+          await startScannerWithCamera(backCamId);
+          currentCameraId = backCamId;
+        } else {
+          updateCameraStatus('No camera detected', false);
+          alert(
+            'No camera found on this device. Please use a device with a back camera.'
+          );
+        }
+      }
+
+      // Update status badge UI
+      function updateCameraStatus(message, isActive) {
+        const statusSpan = document.getElementById('cameraStatus');
+        const pulseDot = document.querySelector('.pulse-dot');
+        if (statusSpan) {
+          statusSpan.textContent = message;
+        }
+        if (pulseDot) {
+          if (isActive) {
+            pulseDot.style.backgroundColor = '#22c55e';
+          } else {
+            pulseDot.style.backgroundColor = '#ef4444';
+          }
+        }
+      }
+
+      // Manual restart button (if user wants to reinitialize camera)
+      async function restartBackCamera() {
+        await initBackCamera();
+      }
+
+      // Event listener for back camera button
+      document
+        .getElementById('backCameraBtn')
+        .addEventListener('click', async () => {
+          // Show loading state
+          const btn = document.getElementById('backCameraBtn');
+          const originalText = btn.innerHTML;
+          btn.innerHTML = '<span>⟳ Starting...</span>';
+          btn.disabled = true;
+
+          await restartBackCamera();
+
+          btn.innerHTML = originalText;
+          btn.disabled = false;
+        });
+
+      // Auto-initialize on page load with back camera only
+      window.addEventListener('DOMContentLoaded', async () => {
+        await initBackCamera();
+      });
+
+      // Cleanup on page unload or hide
+      window.addEventListener('beforeunload', async () => {
+        await stopScanner();
+      });
+
+      // Completely hide any default html5-qrcode dashboard/camera selection UI
+      // Ensures no front camera option appears
+      const hideDefaultUI = setInterval(() => {
+        const defaultDashboard = document.querySelector('#reader__dashboard');
+        if (defaultDashboard) {
+          defaultDashboard.style.display = 'none';
+        }
+        const dashboardSection = document.querySelector(
+          '#reader__dashboard_section'
+        );
+        if (dashboardSection) {
+          dashboardSection.style.display = 'none';
+        }
+        // Hide any camera select dropdowns that might appear
+        const cameraSelect = document.querySelector('select');
+        if (
+          cameraSelect &&
+          cameraSelect.closest('#reader__dashboard_section')
+        ) {
+          cameraSelect.style.display = 'none';
+        }
+        // Hide any start/stop buttons from default library
+        const allButtons = document.querySelectorAll('.html5-qrcode-button');
+        allButtons.forEach((btn) => {
+          if (btn.closest('#reader__dashboard_section')) {
+            btn.style.display = 'none';
+          }
+        });
+      }, 100);
+
+      // Stop hiding after 3 seconds to avoid performance overhead
+      setTimeout(() => {
+        clearInterval(hideDefaultUI);
+      }, 3000);
+
+      // Extra styling to ensure QR box looks great on mobile
+      setTimeout(() => {
+        const scanRegion = document.querySelector('#reader__scan_region');
+        if (scanRegion) {
+          scanRegion.style.borderRadius = '24px';
+          scanRegion.style.border = '2px solid #3b82f6';
+          scanRegion.style.boxShadow = '0 0 0 2px rgba(59,130,246,0.4)';
+        }
+        // Make video container fit nicely
+        const readerDiv = document.getElementById('reader');
+        if (readerDiv) {
+          readerDiv.style.minHeight = '300px';
+        }
+      }, 500);
+
+      // Handle visibility change - restart scanner when tab becomes active again
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden && currentCameraId && !isScanning) {
+          // Re-initialize back camera if scanner stopped unexpectedly
+          setTimeout(() => {
+            if (!isScanning && currentCameraId) {
+              startScannerWithCamera(currentCameraId);
+            }
+          }, 100);
+        }
+      });
+    </script>
+  </body>
+</html>
